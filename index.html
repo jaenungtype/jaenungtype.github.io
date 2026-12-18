@@ -846,7 +846,8 @@ function showResult(){
   else $("lockedBody").innerHTML = `<h2>전체 리포트</h2><table style="width:100%;font-size:14px">${table}</table><br><h2>연애·관계 스타일</h2><p>${t.love}</p><br><h2>잘 맞는 일</h2><p>${t.job}</p><br><h2>30일 성장 미션</h2><p>${t.mis}</p><br><h2>세 번째 강점</h2><p>${t.st[2]}</p><br><h2>🔍 숨은 재능 · ${D[hid].n}</h2><p>${hidTxt}</p><br><h2>🌱 성장 포인트 · ${D[low].n}</h2><p>${lowTxt}</p>`;
   $("pwPrice").textContent = PRICE(); $("pwNote").firstChild.textContent = PAY_OK() ? "한 번 결제하면 이 기기에서 계속 볼 수 있어요 · 결제 즉시 열리는 디지털 콘텐츠라 단순 변심 환불은 어려워요(열리지 않으면 전액 환불) · 재미로 보는 검사이며 진단이 아니에요 · " : "결제는 곧 열려요. 지금 누르면 오픈 수요로 집계돼요 · ";
   $("buy").textContent = PAY_OK() ? `전체 리포트 보기 · ${PRICE()}` : `전체 리포트 ${PRICE()} · 오픈 예정`;
-  document.querySelectorAll(".paysec").forEach(b=>{ b.style.display = OPEN ? "none" : "block"; b.textContent = PAY_OK() ? `전체 리포트 열기 · ${PRICE()}` : `전체 리포트 ${PRICE()} · 오픈 예정`; });
+  document.querySelectorAll(".paysec").forEach(b=>{ b.style.display = OPEN ? "none" : "block"; b.textContent = PAY_OK() ? `전체 리포트 열기 · ${PRICE()}` : `전체 리포트 ${PRICE()} · 오픈 예정`; 
+    if(b.dataset.src!=="compat"){ let n=b.nextElementSibling; if(!n||!n.classList.contains("payn")){ n=document.createElement("p"); n.className="fine payn"; n.style.cssText="text-align:center;margin-top:6px"; n.textContent="카카오페이 등 간편결제 · 회원가입 없이 바로 열려요"; b.after(n); } n.style.display = (!OPEN && PAY_OK()) ? "block" : "none"; } });
   $("paidHelp").style.display = (!OPEN && PAY_OK() && !PREVIEW && !PW_VIEW) ? "block" : "none"; $("paidHelpMsg").textContent="";
   { const kl = (PAIDR && !PW_VIEW) ? keepLink(R) : ""; $("keepCard").style.display = kl ? "block" : "none"; $("keepCard").dataset.l = kl; } $("buy2").textContent = PAY_OK() ? `숨은 재능 열어 보기 · ${PRICE()}` : `숨은 재능 ${PRICE()} · 오픈 예정`;
   { const sk=Object.keys(T).find(k=>k!==R.ty&&k!=="all"&&T[k].love); $("pwSample").innerHTML = sk ? `<b>미리 보기</b> · 예시로 <b>${T[sk].n}</b> 유형의 '연애·관계 스타일'이에요. 내 리포트에는 내 유형의 글이 들어가요.<p>“${T[sk].love}”</p>` : ""; }
@@ -961,10 +962,15 @@ function payClick(src){ track("pay_click"); if(CONFIG.prices.length) track("pay_
   payStart(); }
 // ===== 결제: 페이앱 결제창 → 페이앱이 대표 Apps Script로 결과 통보 → 사이트가 토큰으로 확인 → 이 기기에서 열림 =====
 function loadPayApp(){ return new Promise((ok,no)=>{ if(window.PayApp) return ok(); const sc=document.createElement("script"); sc.src="https://lite.payapp.kr/public/api/v2/payapp-lite.js"; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); }); }
+// 결제창 이탈 측정(12/19): 어느 앱·브라우저에서 결제창으로 갔는지(pay_env_*), 결제하지 않고 돌아왔는지(pay_back, 결제창 방문 1회당 1번)
+function payEnv(){ const u=navigator.userAgent||""; return /KAKAOTALK/i.test(u)?"kakao":/Instagram|FBAN|FBAV|Barcelona/i.test(u)?"insta":/NAVER\(|Line\//i.test(u)?"inapp":/iPhone|iPad|iPod/i.test(u)?"ios":/SamsungBrowser/i.test(u)?"samsung":/Android/i.test(u)?"android":"pc"; }
+function payBackCheck(){ let t=null; try{ t=sessionStorage.getItem("payGo"); }catch(e){} if(!t) return; try{ sessionStorage.removeItem("payGo"); }catch(e){}
+  if(urlTok() || /[?&]paid=1/.test(location.search)) return;  // 결제 뒤 돌아오는 길(/return)은 제외
+  track("pay_back"); }
 function payStart(){  // 클릭 순간 바로(동기) 페이앱 결제 페이지로 이동. payapp-lite.js가 하는 일(숨은 폼 POST → lite.payapp.kr/pay)을 직접 수행
   const tok=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,"0")).join("");
   addTok(tok, R&&R.rid); saveRes(R); try{ localStorage.setItem("lastResult", JSON.stringify(R)); }catch(e){}
-  track("pay_start"); const c=CONFIG.payapp;
+  track("pay_start"); track("pay_env_"+payEnv()); try{ sessionStorage.setItem("payGo",tok); }catch(e){} const c=CONFIG.payapp;
   const P={userid:c.userid, shopname:c.shopname, goodname:"재능 유형 전체 리포트", price:String(c.price), var1:tok, recvphone:"01000000000", smsuse:"n", redirectpay:"1", skip_cstpage:"y", checkretry:"y", returnurl: c.relay ? c.relay.replace(/\/$/,"")+"/return?t="+tok : CONFIG.siteUrl+"?paid=1"};
   if(c.verify) P.feedbackurl=c.relay||c.gas;  // 페이앱 통보는 Cloudflare 중계(200 응답) → GAS
   const f=document.createElement("form"); f.method="post"; f.action="https://lite.payapp.kr/pay"; f.target="_self"; f.acceptCharset="utf-8";
@@ -1030,6 +1036,7 @@ async function startPayWatch(){
 function recheckShown(){ if(PREVIEW || PW_VIEW) return;  // 화면을 켜 둔 채 취소하고 돌아온 경우
   if(R && $("s-res").classList.contains("on")) recheckPaid(R, 15000); else if(CP && CP.V && $("s-cp").classList.contains("on")) recheckPaid(CP.V, 15000); }
 ["pageshow","focus"].forEach(ev=>addEventListener(ev,()=>{ startPayWatch(); recheckShown(); }));
+addEventListener("pageshow",payBackCheck);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ startPayWatch(); recheckShown(); } });
 // 보관 링크: 결제한 결과를 다른 브라우저·기록 삭제 후에도 열 수 있게(토큰은 GAS로 다시 확인)
 function keepLink(r){ const t=paidT()[r.rid]; return t ? CONFIG.siteUrl+"?t="+t+"&r="+enc(compactR(r)) : ""; }
