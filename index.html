@@ -278,7 +278,7 @@ label.ck input{margin-top:4px;width:18px;height:18px;flex:none}
   <li><b>이용 목적</b>: 한 달 뒤 변화 리포트 알림 발송, 선택 동의 시 새 테스트·이벤트 소식 발송</li>
   <li><b>보관 기간</b>: 알림 발송 후 또는 동의 철회 시 지체 없이 파기 (최대 신청일로부터 1년)</li>
   <li><b>국외 이전</b>: 이메일은 신청 시 인터넷으로 Google LLC(미국)의 Google Forms에 저장돼요. 보관 기간은 위와 같고, 이전을 원하지 않으면 신청하지 않으시면 돼요(테스트 이용에는 영향 없음).</li>
-  <li><b>방문 통계</b>: GoatCounter(해외 서비스)로 쿠키 없이 페이지 방문, 버튼 이용, 몇 번째 문항·어느 화면까지 보았는지와 화면별 머문 시간 구간을 익명 횟수로만 집계해요. 점수·응답 내용·닉네임은 보내지 않아요. 이름·이메일 같은 개인 식별 정보는 보내지 않아요.</li>
+  <li><b>방문 통계</b>: GoatCounter(해외 서비스)로 쿠키 없이 페이지 방문, 버튼 이용, 몇 번째 문항·어느 화면까지 보았는지와 화면별 머문 시간 구간을 익명 횟수로만 집계해요. 영역별 점수는 누구의 것인지 알 수 없게 5점 단위 구간의 횟수로만 집계해요. 응답 내용·닉네임은 보내지 않아요. 이름·이메일 같은 개인 식별 정보는 보내지 않아요.</li>
   <li><b>광고(게재 시)</b>: Google 애드센스 등 제3자 공급업체가 쿠키로 맞춤 광고를 보여 줄 수 있어요. <a href="https://adssettings.google.com">Google 광고 설정</a>에서 끌 수 있어요. 전체 내용은 <a href="privacy.html">개인정보처리방침 페이지</a>에 있어요.</li>
   <li><b>만 14세 미만</b>: 이메일 알림을 신청할 수 없어요.</li>
   <li><b>권리 행사·문의</b>: 열람·정정·삭제·동의 철회를 요청할 수 있어요. <span id="ppContact"></span></li>
@@ -845,7 +845,7 @@ function codeChips(sc0,m){ const sc=adj(sc0,m||"full"); return AX.map(a=>sc[a[0]
 function band(v){ return v>=85?["매우 강함","#1D9E8C"]: v>=70?["강함","#4F6BED"]: v>=50?["보통","#6B6880"]: ["성장 여지","#C2410C"]; }
 // 영역마다 문항 수가 달라 점수 퍼짐이 달라요. 유형 판정과 코드에만 영역별 평균·표준편차로 표준화(표시 점수는 그대로). 값은 응답 시뮬레이션 3,000명 기준, 실제 데이터가 쌓이면 교체
 const NORM = {quick:{m:[67.2,66.2,66.1,64.6,66.4,66.9,65.1,67.4], s:[25.3,25.4,23.9,26.7,25.7,16.4,24.6,21.4]},
-              full:{m:[61.9,62.3,65.7,65.1,60,63.6,66.7,66.5], s:[22.3,22.3,20.8,22,22,17.4,19.2,19.4]}};  // 몸(6번째): 12/19 반응 속도 문항 2→1개로 줄여 다시 계산(시뮬 3,000명×4회, 평균 65.5→63.6, 표준편차 15.6→17.4)
+              full:{m:[61.9,62.3,65.7,65.1,60,63.6,66.7,66.5], s:[22.3,22.3,20.8,22,22,20,19.2,19.4]}};  // 몸(6번째): 12/19 반응 속도 문항 2→1개로 줄여 다시 계산(시뮬 3,000명×4회, 평균 65.5→63.6, 표준편차 15.6→17.4). 12/20: 유형 판정 쏠림 보정으로 몸 표준편차 17.4→20(만점 상한 106.8→101.4, 다른 영역 96.7~101.4와 맞춤). 실제 점수 분포가 쌓이면 전체 교체
 const adj = (sc,m) => { const N = NORM[m]||NORM.full; return sc.map((v,i)=>65+20*(v-N.m[i])/N.s[i]); };
 // 화면 표시 점수 = 유형 판정과 같은 표준 점수(평균 65), 20~100으로 자름
 function dispSc(sc,m){ return adj(sc,m||"full").map(v=>Math.max(20,Math.min(100,Math.round(v)))); }
@@ -877,7 +877,7 @@ function analyze(){
   const mode = done>=NQ ? "full" : "quick";
   R = {sc, ty: typeOf(sc, mode), ev: evidence(), cons: consistency(), n: NICK, mode, ans: ans.slice(), VAR: VAR.slice(), rid: RUN_RID||(RUN_RID=newRid())}; pushHist(); saveRes(R);
   try{localStorage.setItem("lastResult", JSON.stringify(R));}catch(e){}
-  track(R.mode==="full" ? "complete" : "complete_quick"); /* trackScores(R); 대표 컨펌 대기(익명 점수 분포) */
+  track(R.mode==="full" ? "complete" : "complete_quick"); trackScores(R); /* 익명 점수 분포(12/20 대표 승인): 영역·5점 구간 횟수만 */
   show("s-load"); { let ci=0; const cyc=CHAR_IMG.slice().sort(()=>Math.random()-.5); $("loadCh").innerHTML = charSVG(cyc[0],110); clearInterval(window.__lc); window.__lc=setInterval(()=>{ if(!$("s-load").classList.contains("on")) return clearInterval(window.__lc); ci=(ci+1)%cyc.length; $("loadCh").innerHTML = charSVG(cyc[ci],110); },450); }
   $("alH").textContent = `${done}개 응답을 분석하고 있어요`;
   const steps = D.map(d=>`${d.e} ${d.n} 응답·과제 채점`).concat([R.cons?"🔁 거꾸로 묻는 문항으로 일관성 확인":"🔁 응답 패턴 확인","🎨 팔각형 지도와 대표 유형 결정"]);
